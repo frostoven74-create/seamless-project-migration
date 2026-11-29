@@ -1,0 +1,24 @@
+// Cloudflare Workers config for this TanStack Start app.
+//
+// This file is the *build input* for @cloudflare/vite-plugin, not the deployed config:
+// `vite build` writes a generated deployment config under `dist/<worker-name>/wrangler.json`
+// (pointing at the built Worker and client assets) and records it in
+// `.wrangler/deploy/config.json`, which is how Wrangler finds it.
+//
+//   bun run build            # vite build -> dist/client + dist/earth-os/index.js
+//   bun run preview          # run the built Worker locally in workerd
+//   bun run deploy           # build, then wrangler deploy (needs `wrangler login`)
+//
+// Never pass --config to `wrangler deploy` here: that bypasses the generated config and
+// fails with a missing server entry.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "earth-os",
+  "main": "src/server.ts",
+  // Newest date the locally installed workerd supports; bump when wrangler is upgraded.
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  }
+}

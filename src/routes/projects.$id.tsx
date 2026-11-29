@@ -3,6 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Prov } from "@/components/site/Prov";
 import { GoalMark } from "@/components/site/GoalMark";
+import { OwnerGate } from "@/components/site/OwnerGate";
+import { signOut, useOwner } from "@/features/auth/owner";
 import { Btn, Empty, NumInput, Select, StatusPill, TextArea, TextInput, btnClass, fmtDate, money } from "@/components/site/ui";
 import { useStore, useStoreReady } from "@/features/store/store";
 import { apply, commit, nowIso } from "@/features/store/commit";
@@ -48,6 +50,8 @@ function ProjectPage() {
   const p = useStore((s) => s.projects.find((x) => x.id === id));
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [gate, setGate] = useState(false);
+  const owner = useOwner();
   if (!ready) return <div className="mx-auto mt-40 h-60 max-w-[1200px] animate-pulse bg-graphite" aria-label="Loading project" />;
   if (!p) return <div className="mx-auto max-w-[900px] px-5 pb-20 pt-40"><Empty title="Project not found.">Projects are stored on the device that created them. <Link to="/projects" className="text-sprout underline">See all projects</Link>.</Empty></div>;
   const s = projectSummary(p);
@@ -72,9 +76,17 @@ function ProjectPage() {
         <div className="ml-auto flex flex-wrap gap-2 pb-0.5">
           {p.passportId && <Link to="/passports/$id" params={{ id: p.passportId }} className={btnClass("line", "sm")}>Passport</Link>}
           <Btn size="sm" onClick={() => setEditing((x) => !x)}>{editing ? "Close" : "Edit details"}</Btn>
-          <Btn size="sm" variant="danger" onClick={() => { if (confirm("Delete this project from this device?")) { apply((st) => deleteProject(st, p.id), "Project deleted."); void navigate({ to: "/projects" }); } }}>Delete</Btn>
+          {owner ? (
+            <>
+              <Btn size="sm" variant="quiet" onClick={signOut}>Sign out ({owner})</Btn>
+              <Btn size="sm" variant="danger" onClick={() => { if (confirm("Delete this project from this device?")) { apply((st) => deleteProject(st, p.id), "Project deleted."); void navigate({ to: "/projects" }); } }}>Delete</Btn>
+            </>
+          ) : (
+            <Btn size="sm" onClick={() => setGate(true)}>Owner sign-in to delete</Btn>
+          )}
         </div>
       </div>
+      <OwnerGate open={gate} onOpenChange={setGate} />
       {editing && <EditDetails p={p} />}
 
       <dl className="grid grid-cols-2 border-b border-hairline md:grid-cols-4">

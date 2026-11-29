@@ -25,8 +25,10 @@ export const SOURCES: Source[] = [
     url: "https://unstats.un.org/SDGAPI/v1/sdg/Goal/List?includechildren=true",
     dataset: "17 goals, 169 targets, global indicator list",
     accessed: ACCESSED,
-    usedFor: "Every goal title, description, target and indicator text shown in EARTH//OS, verbatim.",
-    limitations: "Bundled snapshot; refreshed manually. Indicator texts follow the framework revision current on the access date.",
+    usedFor:
+      "Every goal title, description, target and indicator text shown in EARTH//OS, verbatim.",
+    limitations:
+      "Bundled snapshot; refreshed manually. Indicator texts follow the framework revision current on the access date.",
     integration: "bundled",
   },
   {
@@ -59,7 +61,8 @@ export const SOURCES: Source[] = [
     dataset: "Indicator series listed on each goal page (e.g. SH.H2O.BASW.ZS, EG.ELC.ACCS.ZS)",
     accessed: ACCESSED,
     usedFor: "Live world trend lines on goal pages and country values in the Earth Atlas.",
-    limitations: "Latest year differs by country and indicator; some series are modelled estimates; capital-city coordinates are used only to place country markers.",
+    limitations:
+      "Latest year differs by country and indicator; some series are modelled estimates; capital-city coordinates are used only to place country markers.",
     integration: "live-api",
   },
   {
@@ -71,7 +74,8 @@ export const SOURCES: Source[] = [
     published: "2017",
     accessed: ACCESSED,
     usedFor: "The idea of synergies and trade-offs behind the relationship graph.",
-    limitations: "The specific links and notes in EARTH//OS are our editorial judgement, not scores from this guide.",
+    limitations:
+      "The specific links and notes in EARTH//OS are our editorial judgement, not scores from this guide.",
     integration: "reference",
   },
   {
@@ -81,7 +85,8 @@ export const SOURCES: Source[] = [
     url: "https://www.epa.gov/watersense/fix-leak-week",
     dataset: "Household leak guidance",
     accessed: ACCESSED,
-    usedFor: "Reference figure for a tap dripping about once per second (more than 3,000 US gallons a year, ≈31 L/day), offered as a replaceable default.",
+    usedFor:
+      "Reference figure for a tap dripping about once per second (more than 3,000 US gallons a year, ≈31 L/day), offered as a replaceable default.",
     limitations: "US household context. Always replace with your own jug-and-timer measurement.",
     integration: "reference",
   },
@@ -104,7 +109,8 @@ export const SOURCES: Source[] = [
     dataset: "Food waste estimates for SDG indicator 12.3.1(b)",
     published: "2024",
     accessed: ACCESSED,
-    usedFor: "Measurement approach for food waste (weigh, don't guess) referenced by the food waste pilot.",
+    usedFor:
+      "Measurement approach for food waste (weigh, don't guess) referenced by the food waste pilot.",
     limitations: "National estimates; not a substitute for a school plate-waste audit.",
     integration: "reference",
   },
@@ -184,19 +190,22 @@ export const SOURCES: Source[] = [
     url: "https://www.earthdata.nasa.gov/",
     dataset: "Earth observation archives",
     accessed: ACCESSED,
-    usedFor: "Evaluated for the Earth Atlas; not integrated yet because the layers need a tile service and account.",
+    usedFor:
+      "Evaluated for the Earth Atlas; not integrated yet because the layers need a tile service and account.",
     limitations: "Not integrated.",
     integration: "considered",
   },
   {
-    id: "carto-osm",
-    name: "CARTO Dark Matter basemap with OpenStreetMap data",
-    org: "CARTO / OpenStreetMap contributors",
-    url: "https://carto.com/basemaps",
-    dataset: "Vector basemap tiles",
+    id: "maplibre-tiles",
+    name: "MapLibre demo vector tiles",
+    org: "MapLibre",
+    url: "https://demotiles.maplibre.org/",
+    dataset: "Country boundaries and labels",
     accessed: ACCESSED,
-    usedFor: "The background map in the Earth Atlas.",
-    limitations: "Cartographic boundaries are not an endorsement of any territorial claim.",
+    usedFor:
+      "The background country layer in the Earth Atlas; project markers are drawn on top from country centroids.",
+    limitations:
+      "A demonstration tile service, not a production basemap. Country outlines are cartographic and are not an endorsement of any territorial claim.",
     integration: "live-api",
   },
 ];

@@ -4,7 +4,12 @@ import { Prov } from "@/components/site/Prov";
 import { RippleWorkbench } from "@/features/ripple-engine/RippleWorkbench";
 
 export const Route = createFileRoute("/ripple")({
-  validateSearch: (s: Record<string, unknown>): { category?: string } => (typeof s["category"] === "string" ? { category: s["category"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { category?: string; preset?: string } => {
+    const out: { category?: string; preset?: string } = {};
+    if (typeof s["category"] === "string") out.category = s["category"];
+    if (typeof s["preset"] === "string") out.preset = s["preset"];
+    return out;
+  },
   head: () => ({
     meta: [
       { title: "Ripple Engine — analyse a sustainability challenge · EARTH//OS" },
@@ -19,7 +24,7 @@ export const Route = createFileRoute("/ripple")({
 });
 
 function RipplePage() {
-  const { category } = Route.useSearch();
+  const { category, preset } = Route.useSearch();
   return (
     <>
       <PageIntro
@@ -32,7 +37,7 @@ function RipplePage() {
           <Prov kind="official" /> <Prov kind="analysis" /> <Prov kind="calculated" /> <Prov kind="ai" />
         </div>
       </PageIntro>
-      <RippleWorkbench initialCategory={category} />
+      <RippleWorkbench initialCategory={category} initialPreset={preset} />
     </>
   );
 }

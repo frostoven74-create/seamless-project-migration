@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { NAV } from "./nav";
 import { cn } from "@/lib/utils";
 import { pad } from "@/features/sdg/sdgs";
+import { LiveClock } from "./LiveTime";
+import { AudioDock } from "@/features/audio/AudioDock";
 
-const QUICK = ["/planet", "/ripple", "/ledger", "/atlas"] as const;
+const QUICK = ["/planet", "/ripple", "/sdgs", "/atlas"] as const;
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -51,19 +53,38 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <Dialog.Trigger asChild>
-            <button
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LiveClock className="hidden xl:inline-flex" />
+            <AudioDock />
+            <Link
+              to="/"
+              search={{ intro: 1 }}
+              title="Replay the 45-second introduction"
+              className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-lichen transition-colors hover:text-bone sm:inline"
+            >
+              Intro
+            </Link>
+            <Link
+              to="/guide"
+              className="rounded-sm border border-biolume/40 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-biolume transition-colors hover:border-biolume hover:text-bone"
+            >
+              <span className="hidden sm:inline">Guided tour</span>
+              <span className="sm:hidden">Tour</span>
+            </Link>
+            <Dialog.Trigger asChild>
+              <button
               type="button"
               className="group flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.16em] text-bone"
               aria-label="Open navigation menu"
             >
-              <span className="hidden sm:inline">Index</span>
-              <span className="relative flex h-8 w-8 flex-col items-center justify-center gap-1.5 rounded-full border border-hairline transition-colors group-hover:border-sprout/60">
-                <span className="h-px w-3.5 bg-bone" />
-                <span className="h-px w-3.5 bg-bone" />
+              <span className="hidden text-[12px] tracking-[0.18em] text-bone sm:inline">Index</span>
+              <span className="relative flex h-11 w-11 flex-col items-center justify-center gap-[5px] rounded-full border border-sprout/50 bg-sprout/10 shadow-[inset_0_1px_0_0_oklch(0.83_0.083_144/35%),0_0_0_4px_oklch(0.83_0.083_144/10%)] transition-all duration-300 group-hover:border-sprout group-hover:bg-sprout/20 group-hover:shadow-[inset_0_1px_0_0_oklch(0.83_0.083_144/50%),0_0_0_7px_oklch(0.83_0.083_144/16%)]">
+                <span className="h-px w-4 bg-bone" />
+                <span className="h-px w-4 bg-bone" />
               </span>
-            </button>
-          </Dialog.Trigger>
+              </button>
+            </Dialog.Trigger>
+          </div>
         </div>
       </header>
 
@@ -99,6 +120,21 @@ export function SiteHeader() {
                 </Link>
               ))}
             </nav>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline py-4">
+              <Link
+                to="/"
+                search={{ intro: 1 }}
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-biolume hover:text-bone"
+              >
+                ▶ Watch the 45-second intro
+              </Link>
+              <Link
+                to="/guide"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-sprout hover:text-bone"
+              >
+                Guided experience →
+              </Link>
+            </div>
             <p className="mt-10 max-w-xl font-mono text-[11px] uppercase leading-relaxed tracking-[0.14em] text-lichen">
               From problems to possibilities. Official UN content is labelled; everything else says where it came from.
             </p>

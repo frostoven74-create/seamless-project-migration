@@ -3,6 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Prov } from "@/components/site/Prov";
 import { GoalMark } from "@/components/site/GoalMark";
+import { OwnerGate } from "@/components/site/OwnerGate";
+import { signOut, useOwner } from "@/features/auth/owner";
 import { Btn, Empty, TextArea, TextInput, NumInput, btnClass, download, fmtDate, money, slug } from "@/components/site/ui";
 import { useStore, useStoreReady } from "@/features/store/store";
 import { apply, commit, nowIso } from "@/features/store/commit";
@@ -56,6 +58,8 @@ function PassportPage() {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [adapting, setAdapting] = useState(false);
+  const [gate, setGate] = useState(false);
+  const owner = useOwner();
 
   if (!ready) return <div className="mx-auto mt-40 h-60 max-w-[1100px] animate-pulse bg-graphite" aria-label="Loading passport" />;
   if (!p)
@@ -88,7 +92,7 @@ function PassportPage() {
   }
 
   return (
-    <article className="print-doc mx-auto max-w-[1100px] px-5 pb-20 pt-32 md:px-10 md:pt-40">
+    <article data-guide="passport-doc" className="print-doc mx-auto max-w-[1100px] px-5 pb-20 pt-32 md:px-10 md:pt-40">
       <div className="no-print flex flex-wrap items-center gap-3">
         <Link to="/passports" className="eyebrow hover:text-bone">← All passports</Link>
       </div>
@@ -119,8 +123,16 @@ function PassportPage() {
         ) : (
           <Btn size="sm" variant="primary" onClick={register}>Start a project</Btn>
         )}
-        <Btn size="sm" variant="danger" onClick={remove} className="ml-auto">Delete</Btn>
+        {owner ? (
+          <>
+            <Btn size="sm" variant="quiet" onClick={signOut} className="ml-auto">Sign out ({owner})</Btn>
+            <Btn size="sm" variant="danger" onClick={remove}>Delete</Btn>
+          </>
+        ) : (
+          <Btn size="sm" onClick={() => setGate(true)} className="ml-auto">Owner sign-in to delete</Btn>
+        )}
       </div>
+      <OwnerGate open={gate} onOpenChange={setGate} />
       <p className="no-print mt-3 text-xs text-lichen">Saved on this device only. To share with others, use Share or Export — they can import the file on the Passports page.</p>
 
       {adapting && <AdaptForm p={p} onDone={(nid) => { setAdapting(false); void navigate({ to: "/passports/$id", params: { id: nid } }); }} />}

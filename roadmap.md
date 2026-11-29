@@ -8,7 +8,9 @@
 - [ ] Solution Passports (view, edit, export, print, duplicate, adapt)
 - [ ] Impact Ledger + Projects (milestones, measurements, evidence review)
 - [ ] Earth Atlas (map with World Bank data + projects)
-- [ ] Discover + About (methodology, source register, limitations)
+- [x] Discover + About (methodology, source register, limitations)
+- [x] Cinematic introduction: 45-second real-time film (planet, network, SDG orbit), skippable,
+      replayable, sound off by default, static fallback under reduced motion
 - [ ] Tests for verification rules and calculations
 - [x] Saving: browser-only (confirmed by user)
 - [ ] First ad campaign: brief settled on landing page /planet, audience (4 groups), India; budget = no spend, so paid campaign is held pending a free/organic decision

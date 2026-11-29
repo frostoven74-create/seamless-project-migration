@@ -44,12 +44,42 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+type AssetsBinding = {
+  fetch: (request: Request) => Promise<Response>;
+};
+
+// With Cloudflare's Vite plugin the platform serves static files before the Worker runs, so this
+// binding is absent there. Hosts that hand static files to the Worker instead (a plain
+// `ASSETS` binding) get them served here, and anything the assets layer doesn't have falls
+// through to SSR.
+function getAssetsBinding(env: unknown): AssetsBinding | undefined {
+  const assets = (env as { ASSETS?: AssetsBinding } | null | undefined)?.ASSETS;
+  return assets && typeof assets.fetch === "function" ? assets : undefined;
+}
+
+// Only paths that name a file (`/assets/index-abc.js`, `/robots.txt`, `/favicon.ico`) go to the
+// assets layer: page routes must always reach the server entry, never an SPA-style fallback.
+function isStaticFilePath(pathname: string): boolean {
+  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
+  return lastSegment.includes(".");
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const assets = getAssetsBinding(env);
+      if (
+        assets &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        isStaticFilePath(new URL(request.url).pathname)
+      ) {
+        const assetResponse = await assets.fetch(request);
+        if (assetResponse.status !== 404) return assetResponse;
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

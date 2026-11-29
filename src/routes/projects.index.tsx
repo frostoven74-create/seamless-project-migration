@@ -5,14 +5,15 @@ import { PageIntro } from "@/components/site/PageIntro";
 import { Prov } from "@/components/site/Prov";
 import { GoalMark } from "@/components/site/GoalMark";
 import { Btn, Empty, NumInput, Select, StatusPill, TextArea, TextInput, btnClass, money } from "@/components/site/ui";
-import { useStore, useStoreReady } from "@/features/store/store";
+import { removeSamples, restoreSamples, useStore, useStoreReady } from "@/features/store/store";
+import { SHOWCASE, showcaseProjectId } from "@/features/projects/showcase";
 import { apply, nowIso } from "@/features/store/commit";
 import { addProject } from "@/features/store/actions";
 import { uid } from "@/features/ripple-engine/passport";
 import { CATEGORIES } from "@/features/ripple-engine/pilot";
 import { GOALS, pad } from "@/features/sdg/sdgs";
 import { projectSummary } from "@/features/impact-ledger/progress";
-import type { Project, ProjectStatus } from "@/features/store/types";
+import type { Passport, Project, ProjectStatus } from "@/features/store/types";
 
 export const Route = createFileRoute("/projects/")({
   head: () => ({
@@ -51,6 +52,7 @@ function ProjectsPage() {
           <Link to="/passports" className={btnClass("line")}>Start from a passport</Link>
         </div>
       </PageIntro>
+      <ShowcaseBand />
       <section className="mx-auto max-w-[1400px] px-5 py-12 md:px-10">
         {creating && <NewProject />}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -76,6 +78,146 @@ function ProjectsPage() {
         </div>
       </section>
     </>
+  );
+}
+
+/**
+ * The five illustrative projects. They are records in the real store, generated from sample
+ * passports, so every link opens the actual project and passport pages — and every card says,
+ * in the interface, that nothing has been implemented.
+ */
+function ShowcaseBand() {
+  const ready = useStoreReady();
+  const projects = useStore((s) => s.projects);
+  const passports = useStore((s) => s.passports);
+
+  if (!ready) return null;
+
+  const rows = SHOWCASE.map((spec) => {
+    const project = projects.find((p) => p.id === showcaseProjectId(spec.categoryId));
+    const passport = project?.passportId ? passports.find((p) => p.id === project.passportId) : undefined;
+    return { spec, project, passport };
+  }).filter((r): r is { spec: (typeof SHOWCASE)[number]; project: Project; passport: Passport | undefined } => !!r.project);
+
+  if (rows.length === 0) {
+    return (
+      <section data-guide="project-showcase" className="mx-auto max-w-[1400px] px-5 pt-10 md:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-hairline p-4">
+          <p className="text-sm text-lichen">
+            The five illustrative demonstration projects have been removed from this device.
+          </p>
+          <Btn
+            size="sm"
+            onClick={() => {
+              restoreSamples();
+              toast.success("Illustrative examples restored.");
+            }}
+          >
+            Restore examples
+          </Btn>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-guide="project-showcase"
+      aria-labelledby="showcase-h"
+      className="mx-auto max-w-[1400px] px-5 pt-12 md:px-10"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
+        <div>
+          <p className="eyebrow text-prov-sample">Illustrative demonstration projects · {rows.length}</p>
+          <h2 id="showcase-h" className="mt-2 font-display text-3xl leading-tight text-bone md:text-4xl">
+            Five problems, five working plans.
+          </h2>
+        </div>
+        <p className="max-w-md text-xs leading-relaxed text-lichen">
+          None of these has been implemented. Each is generated from a sample Solution Passport in this
+          browser: the plan, stages, risks and costed estimates are real output, while the place and the
+          numbers are hypothetical and labelled as samples wherever they appear.
+        </p>
+      </div>
+
+      <ul className="mt-6 grid gap-px border border-hairline bg-hairline md:grid-cols-2 xl:grid-cols-3">
+        {rows.map(({ spec, project, passport }, i) => {
+          const outcome = passport?.expectedOutcomes.find((o) => o.value !== null) ?? passport?.expectedOutcomes[0];
+          return (
+            <li key={spec.categoryId} className="flex flex-col bg-void p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-prov-sample">
+                  Sample {String(i + 1).padStart(2, "0")}
+                </span>
+                <StatusPill status={project.status} />
+              </div>
+              <h3 className="mt-3 font-display text-2xl leading-tight text-bone">{project.title}</h3>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {project.goals.slice(0, 4).map((g) => <GoalMark key={g} goal={g} />)}
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-lichen">{spec.problem}</p>
+
+              <dl className="mt-4 space-y-3 border-t border-hairline pt-3 text-xs">
+                <div>
+                  <dt className="eyebrow">Plan</dt>
+                  <dd className="mt-1 text-bone/90">
+                    {passport ? passport.intervention.name : "Passport unavailable"}
+                  </dd>
+                  <dd className="mt-0.5 text-lichen">
+                    {project.milestones.length} implementation stages · {money(project.budgetPlanned, project.currency)} planned
+                  </dd>
+                </div>
+                <div>
+                  <dt className="eyebrow">Expected outcome · calculated sample</dt>
+                  <dd className="mt-1 text-bone/90">
+                    {outcome
+                      ? `${outcome.label}: ${outcome.value === null ? "needs measurements" : outcome.unit === project.currency ? money(outcome.value, project.currency) : `${outcome.value.toLocaleString("en")} ${outcome.unit}`}`
+                      : "Not estimated"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="eyebrow">Impact measurement</dt>
+                  <dd className="mt-1 leading-relaxed text-lichen">{spec.impact}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-auto flex flex-wrap items-center gap-4 pt-4">
+                <Link
+                  to="/projects/$id"
+                  params={{ id: project.id }}
+                  data-guide-project={spec.categoryId}
+                  className="font-mono text-[10px] uppercase tracking-[0.14em] text-sprout hover:text-bone"
+                >
+                  Open project →
+                </Link>
+                {project.passportId && (
+                  <Link
+                    to="/passports/$id"
+                    params={{ id: project.passportId }}
+                    className="font-mono text-[10px] uppercase tracking-[0.14em] text-lichen hover:text-bone"
+                  >
+                    Solution Passport
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            removeSamples();
+            toast.success("Illustrative examples hidden. Your own records are untouched.");
+          }}
+          className="font-mono text-[10px] uppercase tracking-[0.12em] text-lichen/70 hover:text-bone"
+        >
+          Hide the illustrative examples
+        </button>
+      </div>
+    </section>
   );
 }
 

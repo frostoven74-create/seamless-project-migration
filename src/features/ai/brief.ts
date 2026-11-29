@@ -6,7 +6,8 @@ import { z } from "zod";
  * cannot trace (unknown target codes, sources outside the register) before the user sees it.
  */
 export const PROMPT_VERSION = "ripple-research/2026-11-23.1";
-export const AI_MODEL = "openai/gpt-6-astra";
+/** Default model for the research step; the AI_MODEL secret overrides it without a code change. */
+export const AI_MODEL = "gemini-3.6-flash";
 
 export const researchInput = z.object({
   categoryId: z.enum(["water", "energy", "food", "plastic", "waste"]),

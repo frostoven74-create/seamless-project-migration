@@ -6,6 +6,7 @@ import { CATEGORIES } from "@/features/ripple-engine/pilot";
 import { fmt, worldSeriesQuery } from "@/features/sdg/worldbank";
 import { useStore } from "@/features/store/store";
 import { Prov } from "@/components/site/Prov";
+import { LiveAge } from "@/components/site/LiveTime";
 import { GoalMark } from "@/components/site/GoalMark";
 import { Sparkline } from "@/components/site/Sparkline";
 import { useReveal } from "@/components/site/useReveal";
@@ -68,6 +69,9 @@ function DatasetCard({ d }: { d: Dataset }) {
             World Bank WDI · {d.code}
             {d.unIndicator ? ` · relates to UN indicator ${d.unIndicator}` : ""}
             {q.data.lastUpdated ? ` · updated ${q.data.lastUpdated}` : ""}
+          </p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-lichen/80">
+            <LiveAge at={q.dataUpdatedAt} /> · re-reads every 5 min
           </p>
         </>
       )}

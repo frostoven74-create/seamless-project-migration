@@ -81,7 +81,15 @@ export function PlanetFallback({
               return <circle key={t.code} cx={px} cy={py} r={on ? 4 : 1.6} fill={on ? "var(--gold)" : active ? "var(--biolume)" : "var(--sprout)"} opacity={0.8} />;
             })}
             {leaves.map((l, k) => (
-              <circle key={l.milestoneId} cx={x + 14 + k * 8} cy={y - 10} r={3.5} fill={l.status === "verified" ? "var(--gold)" : "none"} stroke={l.status === "verified" ? "var(--gold)" : "var(--lichen)"} />
+              <circle
+                key={l.milestoneId}
+                cx={x + 14 + k * 8}
+                cy={y - 10}
+                r={3.5}
+                fill={l.status === "verified" ? "var(--gold)" : "none"}
+                stroke={l.status === "verified" ? "var(--gold)" : "var(--lichen)"}
+                className={l.status === "verified" ? "motion-safe:animate-pulse" : undefined}
+              />
             ))}
             <circle cx={x} cy={y} r={14} fill="var(--void)" stroke={g.color} strokeWidth={1.5} />
             <text x={x} y={y + 4} textAnchor="middle" className="fill-bone font-mono text-[10px]">

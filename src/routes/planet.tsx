@@ -5,6 +5,7 @@ import { PlanetPanel } from "@/features/living-planet/PlanetPanel";
 import { buildOverlay, type PlanetSelection } from "@/features/living-planet/planet-data";
 import { useStore } from "@/features/store/store";
 import { Prov } from "@/components/site/Prov";
+import { LiveAge } from "@/components/site/LiveTime";
 
 export const Route = createFileRoute("/planet")({
   head: () => ({
@@ -36,13 +37,19 @@ function PlanetPage() {
   const [samples, setSamples] = useState(true);
   const state = useStore((s) => s);
   const overlay = useMemo(() => buildOverlay(state, samples), [state, samples]);
+  // Re-stamped whenever the tree is re-read from this device's records, so the age keeps ticking.
+  const overlayAt = useMemo(() => Date.now(), [overlay]);
+  const liveLeaves = overlay.leaves.length;
+  const liveVerified = overlay.leaves.filter((l) => l.status === "verified").length;
+  const liveShoots = Object.values(overlay.shoots).reduce((n, xs) => n + xs.length, 0);
+  const liveBuds = Object.values(overlay.buds).reduce((n, xs) => n + xs.length, 0);
   const hasSample = state.projects.some((p) => p.sample) || state.passports.some((p) => p.sample);
 
   return (
     <div className="relative">
       <h1 className="sr-only">Living Planet — interactive SDG tree</h1>
       <div className="grid min-h-[100svh] lg:grid-cols-[1fr_440px]">
-        <div className="relative h-[72svh] lg:sticky lg:top-0 lg:h-[100svh]">
+        <div className="relative h-[72svh] lg:sticky lg:top-0 lg:h-[100svh]" data-guide="living-tree">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[image:var(--gradient-canopy)]" />
           <LivingPlanet selection={selection} onSelect={setSelection} overlay={overlay} view={view} />
 
@@ -73,8 +80,26 @@ function PlanetPage() {
             )}
           </div>
 
+          {/* Kept clear of the site guide, which docks in the bottom-right corner. */}
+          <div className="absolute bottom-24 right-5 z-10 md:bottom-5 md:right-28">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm border border-hairline bg-void/70 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-lichen backdrop-blur">
+              <span className="inline-flex items-center gap-2 text-bone">
+                <span aria-hidden className="size-1 animate-pulse rounded-full bg-emerald" />
+                living tree
+              </span>
+              <span>{liveBuds} buds · {liveShoots} shoots · {liveLeaves} leaves</span>
+              <span className="text-gold">{liveVerified} verified</span>
+              <span className="text-lichen/80">
+                <LiveAge at={overlayAt} label="assembled" /> from this device’s records
+              </span>
+            </div>
+            <p className="mt-1.5 max-w-[19rem] text-right font-mono text-[9px] uppercase leading-relaxed tracking-[0.12em] text-lichen/70">
+              new records grow in as they are added; leaves appear only from real milestones
+            </p>
+          </div>
+
           <div className="pointer-events-none absolute bottom-5 left-5 z-10 hidden md:left-10 md:block">
-            <ul className="space-y-1.5 rounded-sm border border-hairline bg-void/60 p-3 backdrop-blur">
+            <ul className="space-y-1.5 rounded-sm border border-hairline bg-void/60 p-3 backdrop-blur" data-guide="tree-legend">
               {LEGEND.map((l) => (
                 <li key={l.k} className="flex items-center gap-2.5 text-[11px]">
                   <span aria-hidden className={`size-2 rounded-full ${l.c}`} />

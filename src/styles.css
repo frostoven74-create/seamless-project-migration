@@ -171,6 +171,8 @@
   html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* In-page index links arrive rather than jump. Reduced motion turns this off below. */
+    scroll-behavior: smooth;
   }
   body {
     background-color: var(--color-background);
@@ -257,6 +259,23 @@
     opacity: 1;
     transform: none;
   }
+  .guide-bob, .guide-arm, .guide-blink, .guide-bubble { animation: none; }
+  .locate-ping { display: none; }
+}
+
+/* Film: each line rises out of the dark, one deliberate move, no bounce. */
+@keyframes film-line-in {
+  from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+.film-copy > * {
+  opacity: 0;
+  animation: film-line-in 1.15s var(--ease-organic) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-copy > * { opacity: 1; animation: none; }
 }
 
 @keyframes drift {
@@ -266,6 +285,57 @@
 @keyframes pulse-ring {
   0% { transform: scale(0.8); opacity: 0.8; }
   100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Atlas: the locate control breathes so it is findable on a busy map. */
+@keyframes locate-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+.locate-ping {
+  pointer-events: none;
+  border: 1px solid var(--biolume);
+  animation: locate-ping 2.6s ease-out infinite;
+}
+
+/* Page index: lit from inside (wash + inset edge) and from outside (ring + glow). */
+.index-pill-on {
+  border-color: oklch(0.83 0.083 144 / 55%);
+  color: var(--bone);
+  background: linear-gradient(180deg, oklch(0.83 0.083 144 / 22%), oklch(0.83 0.083 144 / 8%));
+  box-shadow:
+    inset 0 1px 0 0 oklch(0.83 0.083 144 / 40%),
+    0 0 0 3px oklch(0.83 0.083 144 / 10%),
+    0 0 26px -6px oklch(0.83 0.083 144 / 45%);
+}
+
+/* Site guide: a small stickman who bobs, waves and blinks, then speaks. */
+@keyframes guide-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes guide-arm {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes guide-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.12); }
+}
+@keyframes guide-bubble {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.guide-bob { animation: guide-bob 4.5s ease-in-out infinite; }
+.guide-arm { animation: guide-arm 2.6s ease-in-out infinite; }
+.guide-blink { animation: guide-blink 5.5s ease-in-out infinite; }
+.guide-bubble { animation: guide-bubble 0.42s var(--ease-organic) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-bob, .guide-arm, .guide-blink, .guide-bubble { animation: none; }
+  .locate-ping { display: none; }
 }
 
 /* Print: Solution Passports print as clean documents */
@@ -283,3 +353,89 @@
 .maplibregl-ctrl-attrib a { color: var(--lichen) !important; }
 .maplibregl-popup-content { background: var(--graphite) !important; color: var(--bone) !important; border: 1px solid var(--hairline); border-radius: 4px !important; font-family: var(--font-sans); }
 .maplibregl-popup-tip { border-top-color: var(--graphite) !important; border-bottom-color: var(--graphite) !important; }
+
+/* Page transitions: a short fade between real routes, never a covering curtain. */
+.page-enter { animation: page-fade 0.5s var(--ease-organic) both; }
+@keyframes page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Theatre mode for a live presentation: the product, not the site furniture. */
+[data-presentation="on"] .site-chrome { display: none !important; }
+
+/* While the tour runs on a phone, leave room under the page so content can scroll clear of the
+   presenter. Desktop has the room in the layout already. */
+[data-guide="on"] main { padding-bottom: 30svh; }
+@media (min-width: 768px) {
+  [data-guide="on"] main { padding-bottom: 16rem; }
+}
+
+/* Guided tour: the spotlight frames the real element; the page underneath stays interactive. */
+.guide-target {
+  outline: 2px solid var(--sprout) !important;
+  outline-offset: 8px;
+  border-radius: 2px;
+  animation: guide-target-pulse 3.2s ease-in-out infinite;
+}
+@keyframes guide-target-pulse {
+  0%, 100% { outline-color: oklch(0.83 0.083 144 / 55%); }
+  50% { outline-color: var(--sprout); }
+}
+.guide-spotlight {
+  border: 1px solid oklch(0.89 0.083 209 / 40%);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 9999px rgba(2, 3, 3, 0.38),
+    0 0 44px -6px oklch(0.83 0.083 144 / 45%);
+  transition:
+    top 0.35s var(--ease-organic),
+    left 0.35s var(--ease-organic),
+    width 0.35s var(--ease-organic),
+    height 0.35s var(--ease-organic);
+}
+.guide-spotlight-label {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--sprout);
+  color: var(--void);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Closing frame: a quiet planet behind the last two sentences. */
+.closing-card { animation: page-fade 0.6s var(--ease-organic) both; }
+.closing-planet {
+  width: min(62vh, 700px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    oklch(0.7 0.09 170 / 45%) 0%,
+    oklch(0.28 0.04 168 / 70%) 38%,
+    oklch(0.16 0.02 170 / 85%) 62%,
+    #020303 78%
+  );
+  box-shadow:
+    0 0 140px 30px oklch(0.71 0.13 155 / 10%),
+    inset -40px -40px 90px 6px #020303;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .closing-card { animation: none; }
+  .guide-target, .guide-spotlight { animation: none; }
+}
+
+@media print {
+  .guide-spotlight, .closing-card { display: none !important; }
+}

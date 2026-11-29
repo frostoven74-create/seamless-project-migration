@@ -18,7 +18,9 @@ async function getJson(url: string) {
 export function worldSeriesQuery(code: string) {
   return queryOptions({
     queryKey: ["wb", "world", code],
-    staleTime: 1000 * 60 * 60 * 6,
+    staleTime: 1000 * 60 * 5,
+    refetchInterval: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
     retry: 1,
     queryFn: async (): Promise<WbSeries> => {
       const [meta, rows] = await getJson(`${BASE}/country/WLD/indicator/${code}?format=json&date=1990:2026&per_page=100`);
@@ -35,7 +37,10 @@ export type Country = { id: string; name: string; region: string; regionId: stri
 
 export const countriesQuery = queryOptions({
   queryKey: ["wb", "countries"],
-  staleTime: Infinity,
+  // The country list changes rarely, but the page still re-reads it while open.
+  staleTime: 1000 * 60 * 30,
+  refetchInterval: 1000 * 60 * 30,
+  refetchOnWindowFocus: true,
   queryFn: async (): Promise<Country[]> => {
     const r = await fetch(`${BASE}/country?format=json&per_page=400`);
     if (!r.ok) throw new Error("World Bank API unavailable");
@@ -61,7 +66,9 @@ export type CountryValue = { iso3: string; value: number; year: number };
 export function latestByCountryQuery(code: string) {
   return queryOptions({
     queryKey: ["wb", "latest", code],
-    staleTime: 1000 * 60 * 60 * 6,
+    staleTime: 1000 * 60 * 5,
+    refetchInterval: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
     retry: 1,
     queryFn: async () => {
       const [meta, rows] = await getJson(`${BASE}/country/all/indicator/${code}?format=json&mrnev=1&per_page=400`);

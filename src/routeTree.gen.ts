@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AtlasRouteImport } from './routes/atlas'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as LedgerRouteImport } from './routes/ledger'
 import { Route as PlanetRouteImport } from './routes/planet'
 import { Route as RippleRouteImport } from './routes/ripple'
@@ -41,6 +42,11 @@ const AtlasRoute = AtlasRouteImport.update({
 const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LedgerRoute = LedgerRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/atlas': typeof AtlasRoute
   '/discover': typeof DiscoverRoute
+  '/guide': typeof GuideRoute
   '/ledger': typeof LedgerRoute
   '/planet': typeof PlanetRoute
   '/ripple': typeof RippleRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/atlas': typeof AtlasRoute
   '/discover': typeof DiscoverRoute
+  '/guide': typeof GuideRoute
   '/ledger': typeof LedgerRoute
   '/planet': typeof PlanetRoute
   '/ripple': typeof RippleRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/atlas': typeof AtlasRoute
   '/discover': typeof DiscoverRoute
+  '/guide': typeof GuideRoute
   '/ledger': typeof LedgerRoute
   '/planet': typeof PlanetRoute
   '/ripple': typeof RippleRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/atlas'
     | '/discover'
+    | '/guide'
     | '/ledger'
     | '/planet'
     | '/ripple'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/atlas'
     | '/discover'
+    | '/guide'
     | '/ledger'
     | '/planet'
     | '/ripple'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/atlas'
     | '/discover'
+    | '/guide'
     | '/ledger'
     | '/planet'
     | '/ripple'
@@ -188,6 +200,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AtlasRoute: typeof AtlasRoute
   DiscoverRoute: typeof DiscoverRoute
+  GuideRoute: typeof GuideRoute
   LedgerRoute: typeof LedgerRoute
   PlanetRoute: typeof PlanetRoute
   RippleRoute: typeof RippleRoute
@@ -227,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/discover'
       fullPath: '/discover'
       preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ledger': {
@@ -300,6 +320,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AtlasRoute: AtlasRoute,
   DiscoverRoute: DiscoverRoute,
+  GuideRoute: GuideRoute,
   LedgerRoute: LedgerRoute,
   PlanetRoute: PlanetRoute,
   RippleRoute: RippleRoute,

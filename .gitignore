@@ -30,3 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local deploy scratch output (superseded by the Cloudflare Vite plugin build in dist/)
+deploy-out/
+.deploy/
+/freebuff-sites-build/
+/sites-out/

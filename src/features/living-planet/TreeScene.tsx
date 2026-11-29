@@ -21,6 +21,8 @@ const C = {
   lichen: new THREE.Color("#A3ADA5"),
   dim: new THREE.Color("#3a4a40"),
   root: new THREE.Color("#22302a"),
+  noon: new THREE.Color("#fff1d2"),
+  night: new THREE.Color("#3e5c86"),
 };
 
 function mulberry32(a: number) {
@@ -128,6 +130,40 @@ function useGlowTexture() {
   }, []);
 }
 
+/**
+ * Sunlight follows the real UTC clock, so the canopy is lit by the hour of the day it is
+ * actually being looked at: warm near sunrise/sunset, cool overhead light at noon, moonlit at
+ * night. The moon and bioluminescent lights keep the tree readable after dark.
+ */
+function Daylight({ hour, reducedMotion }: { hour: number; reducedMotion: boolean }) {
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const ambient = useRef<THREE.AmbientLight>(null);
+  const target = useRef(new THREE.Vector3(11, 9, 4));
+  useFrame((_, dt) => {
+    const a = ((hour - 6) / 12) * Math.PI;
+    const elev = Math.sin(a);
+    const daylight = THREE.MathUtils.clamp(elev * 1.5 + 0.18, 0, 1);
+    target.current.set(Math.cos(a) * 11, 1.4 + THREE.MathUtils.clamp(elev * 10, -3, 8.5), 4);
+    const s = sun.current;
+    if (s) {
+      s.position.lerp(target.current, reducedMotion ? 1 : Math.min(1, dt * 1.5));
+      s.intensity = reducedMotion ? 1.4 : 0.55 + daylight * 1.1;
+      s.color
+        .copy(C.night)
+        .lerp(C.gold, THREE.MathUtils.clamp(daylight * 1.8, 0, 1))
+        .lerp(C.noon, THREE.MathUtils.clamp((daylight - 0.55) * 2, 0, 1));
+    }
+    const amb = ambient.current;
+    if (amb) amb.intensity = 0.22 + daylight * 0.22;
+  });
+  return (
+    <>
+      <ambientLight ref={ambient} intensity={0.35} />
+      <directionalLight ref={sun} position={[11, 9, 4]} intensity={1.4} color={C.gold} />
+    </>
+  );
+}
+
 function Spores({ count }: { count: number }) {
   const tex = useGlowTexture();
   const ref = useRef<THREE.Points>(null);
@@ -227,6 +263,7 @@ function Tree({
   onSelect,
   overlay,
   interactive,
+  reducedMotion,
   hovered,
   setHovered,
 }: {
@@ -234,12 +271,15 @@ function Tree({
   onSelect: (s: PlanetSelection) => void;
   overlay: PlanetOverlay;
   interactive: boolean;
+  reducedMotion: boolean;
   hovered: number | null;
   setHovered: (g: number | null) => void;
 }) {
   const layout = useMemo(() => buildLayout(), []);
   const tex = useGlowTexture();
   const group = useRef<THREE.Group>(null);
+  const glowRef = useRef<THREE.Points>(null);
+  const budGlowRef = useRef<THREE.Points>(null);
 
   const geo = useMemo(() => {
     const trunk = taperedTube(layout.trunk, 64, 12, 0.3, 0.05);
@@ -280,6 +320,25 @@ function Tree({
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
+    const g = group.current;
+    if (g) {
+      if (!interactive) g.rotation.y += dt * 0.06;
+      // The tree grows in on arrival, then breathes and sways for as long as it is on screen.
+      const grow = reducedMotion ? 1 : Math.min(1, t / 2.6);
+      const eased = 1 - Math.pow(1 - grow, 3);
+      g.scale.setScalar(0.9 + 0.1 * eased);
+      if (!reducedMotion) {
+        g.rotation.z = Math.sin(t * 0.23) * 0.012;
+        g.position.y = Math.sin(t * 0.45) * 0.02;
+      }
+    }
+    const pulse = reducedMotion ? 0.5 : Math.sin(t * 1.2) * 0.5 + 0.5;
+    if (glowRef.current) (glowRef.current.material as THREE.PointsMaterial).opacity = 0.35 + pulse * 0.45;
+    if (budGlowRef.current) {
+      const m = budGlowRef.current.material as THREE.PointsMaterial;
+      m.size = 0.3 + pulse * 0.12;
+      m.opacity = 0.65 + pulse * 0.3;
+    }
     layout.branches.forEach((b, i) => {
       const m = mats[i]!;
       const sel = b.goal === selectedGoal;
@@ -295,7 +354,6 @@ function Tree({
       const sel = selection?.kind === "root" && selection.category === r.id;
       m.emissiveIntensity += ((sel ? 0.6 : 0.05) - m.emissiveIntensity) * Math.min(1, dt * 6);
     });
-    if (group.current && !interactive) group.current.rotation.y += dt * 0.06;
   });
 
   // Target buds (169 official targets) as one instanced mesh.
@@ -505,7 +563,7 @@ function Tree({
         </instancedMesh>
       )}
       {verifiedGlow.length > 0 && (
-        <points key={`g${verifiedGlow.length}`}>
+        <points key={`g${verifiedGlow.length}`} ref={glowRef}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[verifiedGlow, 3]} />
           </bufferGeometry>
@@ -513,7 +571,7 @@ function Tree({
         </points>
       )}
       {budsArr.length > 0 && (
-        <points key={`b${budsArr.length}`}>
+        <points key={`b${budsArr.length}`} ref={budGlowRef}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[budsArr, 3]} />
           </bufferGeometry>
@@ -569,6 +627,19 @@ export default function TreeScene({
   const [visible, setVisible] = useState(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [small, setSmall] = useState(false);
+  const [hour, setHour] = useState(() => {
+    const d = new Date();
+    return d.getUTCHours() + d.getUTCMinutes() / 60;
+  });
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      setHour(d.getUTCHours() + d.getUTCMinutes() / 60);
+    };
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => {
     setSmall(window.innerWidth < 768);
     const el = wrap.current;
@@ -606,8 +677,7 @@ export default function TreeScene({
       >
         <color attach="background" args={[C.void]} />
         <fog attach="fog" args={[C.void, 9, 24]} />
-        <ambientLight intensity={0.35} />
-        <directionalLight position={[4, 9, 5]} intensity={1.4} color={C.gold} />
+        <Daylight hour={hour} reducedMotion={reducedMotion} />
         <directionalLight position={[-6, 3, -4]} intensity={0.5} color={C.biolume} />
         <pointLight position={[0, -1.2, 0]} intensity={6} distance={5} color={C.biolume} />
         <Tree
@@ -615,6 +685,7 @@ export default function TreeScene({
           onSelect={onSelect}
           overlay={overlay}
           interactive={interactive}
+          reducedMotion={reducedMotion}
           hovered={hovered}
           setHovered={setHovered}
         />

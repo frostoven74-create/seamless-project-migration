@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -11,9 +12,12 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { AnimatedFavicon } from "@/components/site/AnimatedFavicon";
+import { SiteGuide } from "@/components/site/SiteGuide";
+import { GuideRunner } from "@/features/guide/GuideRunner";
+import { STATIC_FAVICON } from "@/features/brand/seal";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -41,9 +45,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+  useEffect(() => {}, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -86,10 +88,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#020303" },
       { title: "EARTH//OS — The Living Planet" },
-      { name: "description", content: "A sustainability intelligence and action platform built on the 17 UN Sustainable Development Goals." },
+      {
+        name: "description",
+        content:
+          "A sustainability intelligence and action platform built on the 17 UN Sustainable Development Goals.",
+      },
       { name: "author", content: "EARTH//OS" },
       { property: "og:title", content: "EARTH//OS — The Living Planet" },
-      { property: "og:description", content: "A sustainability intelligence and action platform built on the 17 UN Sustainable Development Goals." },
+      {
+        property: "og:description",
+        content:
+          "A sustainability intelligence and action platform built on the 17 UN Sustainable Development Goals.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -104,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", type: "image/svg+xml", href: STATIC_FAVICON },
     ],
   }),
   shellComponent: RootShell,
@@ -129,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -139,11 +150,21 @@ function RootComponent() {
       >
         Skip to content
       </a>
-      <div className="no-print"><SiteHeader /></div>
+      <div className="no-print site-chrome">
+        <SiteHeader />
+      </div>
       <main id="main">
-        <Outlet />
+        {/* Keyed on the pathname only, so a search-param change never resets a page's state. */}
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
-      <div className="no-print"><SiteFooter /></div>
+      <div className="no-print site-chrome">
+        <SiteFooter />
+      </div>
+      <SiteGuide />
+      <GuideRunner />
+      <AnimatedFavicon />
       <Toaster theme="dark" position="bottom-right" />
     </QueryClientProvider>
   );

@@ -1,9 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CATEGORIES, DEFAULT_SCENARIO, INFRA_LABELS, emptyValues, evidenceBasis, feasibility, getCategory, rippleMap, sampleValues, type Category, type Effect, type Infra, type Intervention, type Scenario, type Values } from "./pilot";
+import { getPreset, presetsFor, type Preset } from "./presets";
 import { buildPassport, uid } from "./passport";
 import { RippleGraph } from "./RippleGraph";
 import { runRippleResearch } from "@/features/ai/research.functions";
@@ -24,7 +25,7 @@ const COMPLEXITY = ["", "Low", "Medium", "High"];
 
 function Step({ n, title, lede, children, id }: { n: string; title: string; lede?: React.ReactNode; children: React.ReactNode; id: string }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-hairline py-14 md:py-20">
+    <section id={id} data-guide={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-hairline py-14 md:py-20">
       <div className="grid gap-8 md:grid-cols-12">
         <div className="md:col-span-3">
           <p className="font-display text-7xl leading-none text-bone/15 md:text-8xl">{n}</p>
@@ -41,35 +42,50 @@ function Step({ n, title, lede, children, id }: { n: string; title: string; lede
 
 type AiState = { status: "idle" } | { status: "loading" } | { status: "error"; error: string } | { status: "ok"; brief: SanitisedBrief; runId: string; dropped: number };
 
-export function RippleWorkbench({ initialCategory }: { initialCategory?: string | undefined }) {
+export function RippleWorkbench({ initialCategory, initialPreset }: { initialCategory?: string | undefined; initialPreset?: string | undefined }) {
   const navigate = useNavigate();
   const research = useServerFn(runRippleResearch);
   const countries = useQuery(countriesQuery);
 
-  const [catId, setCatId] = useState<Category["id"]>((getCategory(initialCategory ?? "")?.id ?? "water") as Category["id"]);
+  const seed = getPreset(initialPreset);
+  const startCategoryId = (seed?.categoryId ?? getCategory(initialCategory ?? "")?.id ?? "water") as Category["id"];
+  const startCategory = getCategory(startCategoryId)!;
+  const [catId, setCatId] = useState<Category["id"]>(startCategoryId);
   const cat = getCategory(catId)!;
-  const [problem, setProblem] = useState(cat.prompt);
+  const [problem, setProblem] = useState(seed?.problem ?? cat.prompt);
   const [country, setCountry] = useState("");
-  const [place, setPlace] = useState("");
-  const [affected, setAffected] = useState("");
-  const [conditions, setConditions] = useState("");
-  const [resources, setResources] = useState("");
-  const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO);
-  const [causes, setCauses] = useState<string[]>(cat.causes.slice(0, 3));
+  const [place, setPlace] = useState(seed?.place ?? "");
+  const [affected, setAffected] = useState(seed?.affected ?? "");
+  const [conditions, setConditions] = useState(seed?.conditions ?? "");
+  const [resources, setResources] = useState(seed?.resources ?? "");
+  const [scenario, setScenario] = useState<Scenario>(seed ? { ...DEFAULT_SCENARIO, ...seed.scenario } : DEFAULT_SCENARIO);
+  const [causes, setCauses] = useState<string[]>(() =>
+    seed
+      ? seed.causes.map((i) => startCategory.causes[i]).filter((c): c is string => !!c)
+      : startCategory.causes.slice(0, 3),
+  );
   const [extraCauses, setExtraCauses] = useState<string[]>([]);
   const [ai, setAi] = useState<AiState>({ status: "idle" });
   const [aiTargets, setAiTargets] = useState<string[]>([]);
-  const [values, setValues] = useState<Record<string, Values>>(() => Object.fromEntries(cat.interventions.map((i) => [i.id, emptyValues(i)])));
-  const [sampled, setSampled] = useState<Record<string, boolean>>({});
+  const [values, setValues] = useState<Record<string, Values>>(() =>
+    Object.fromEntries(cat.interventions.map((i) => [i.id, seed ? sampleValues(i) : emptyValues(i)])),
+  );
+  const [sampled, setSampled] = useState<Record<string, boolean>>(() =>
+    seed ? Object.fromEntries(cat.interventions.map((i) => [i.id, true])) : {},
+  );
   const [compare, setCompare] = useState<string[]>(cat.interventions.map((i) => i.id));
-  const [chosen, setChosen] = useState<string>(cat.interventions[0]!.id);
+  const [chosen, setChosen] = useState<string>(seed?.interventionId ?? cat.interventions[0]!.id);
   const [baseline, setBaseline] = useState<number | null>(null);
   const [title, setTitle] = useState("");
-  const [open, setOpen] = useState<string | null>(cat.interventions[0]!.id);
+  const [open, setOpen] = useState<string | null>(seed?.interventionId ?? cat.interventions[0]!.id);
+  const [presetId, setPresetId] = useState<string | null>(seed?.id ?? null);
+  const appliedPreset = useRef<string | null>(null);
+  const presetList = presetsFor(catId);
 
   const switchCategory = (id: Category["id"]) => {
     const c = getCategory(id)!;
     setCatId(id);
+    setPresetId(null);
     setProblem(c.prompt);
     setCauses(c.causes.slice(0, 3));
     setExtraCauses([]);
@@ -82,6 +98,43 @@ export function RippleWorkbench({ initialCategory }: { initialCategory?: string 
     setOpen(c.interventions[0]!.id);
     setBaseline(null);
   };
+
+  /**
+   * Load an illustrative scenario into the real workflow. It fills the fields a person would type
+   * and marks every numeric input as a hypothetical sample, then the existing pilot analysis and
+   * cost functions run unchanged. No result is pre-computed or hidden.
+   */
+  const applyPreset = (p: Preset) => {
+    const c = getCategory(p.categoryId)!;
+    setCatId(c.id);
+    setPresetId(p.id);
+    appliedPreset.current = p.id;
+    setProblem(p.problem);
+    setPlace(p.place);
+    setAffected(p.affected);
+    setConditions(p.conditions);
+    setResources(p.resources);
+    setScenario({ ...DEFAULT_SCENARIO, ...p.scenario });
+    setCauses(p.causes.map((i) => c.causes[i]).filter((x): x is string => !!x));
+    setExtraCauses([]);
+    setAi({ status: "idle" });
+    setAiTargets([]);
+    setValues(Object.fromEntries(c.interventions.map((i) => [i.id, sampleValues(i)])));
+    setSampled(Object.fromEntries(c.interventions.map((i) => [i.id, true])));
+    setCompare(c.interventions.map((i) => i.id));
+    setChosen(p.interventionId);
+    setOpen(p.interventionId);
+    setBaseline(null);
+    setTitle("");
+  };
+
+  // A preset arriving through the URL (the guided tour uses this) is applied once per id.
+  useEffect(() => {
+    const p = getPreset(initialPreset);
+    if (!p || appliedPreset.current === p.id) return;
+    applyPreset(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPreset]);
 
   const countryName = countries.data?.find((c) => c.id === country)?.name ?? "";
 
@@ -226,6 +279,43 @@ export function RippleWorkbench({ initialCategory }: { initialCategory?: string 
             ))}
           </div>
         </fieldset>
+
+        <fieldset className="mt-8" data-guide="ripple-presets">
+          <legend className="eyebrow mb-2">Demonstration scenarios · {presetList.length} for this category</legend>
+          <p className="mb-3 max-w-2xl text-xs leading-relaxed text-lichen">
+            Illustrative problem descriptions written for a presentation. Choosing one fills the fields below and runs the
+            existing pilot analysis — nothing is entered from a hidden result. Every numeric input it loads is a hypothetical
+            sample, labelled as one.
+          </p>
+          <div className="grid gap-px overflow-hidden rounded-sm border border-hairline bg-hairline sm:grid-cols-2">
+            {presetList.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={presetId === p.id}
+                onClick={() => applyPreset(p)}
+                className={cn(
+                  "bg-void p-4 text-left transition-colors hover:bg-forest",
+                  presetId === p.id && "bg-moss",
+                )}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm leading-snug text-bone">{p.label}</span>
+                  {presetId === p.id && (
+                    <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-sprout">loaded</span>
+                  )}
+                </span>
+                <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-lichen/70">{p.setting}</span>
+              </button>
+            ))}
+          </div>
+          {presetId && (
+            <p className="mt-3 text-xs text-sprout">
+              Scenario loaded · the ripple map, costed options and comparison below have recalculated from it.
+            </p>
+          )}
+        </fieldset>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <TextArea label="The problem" value={problem} onChange={(e) => setProblem(e.target.value)} className="md:col-span-2" maxLength={2000} />
           <Select label="Country" value={country} onChange={(e) => setCountry(e.target.value)} hint={countries.isError ? "Country list unavailable right now." : "From the World Bank country list."}>
@@ -274,7 +364,7 @@ export function RippleWorkbench({ initialCategory }: { initialCategory?: string 
             </ul>
           </div>
 
-          <div className="rounded-sm border border-hairline bg-forest/40 p-6">
+          <div className="rounded-sm border border-hairline bg-forest/40 p-6" data-guide="ripple-run-ai" data-ai-state={ai.status}>
             <div className="flex items-center justify-between gap-3">
               <h3 className="eyebrow">AI research brief</h3>
               <Prov kind="ai" />
@@ -283,8 +373,8 @@ export function RippleWorkbench({ initialCategory }: { initialCategory?: string 
               Four roles — research, SDG mapping, solution design and impact review — run on the server. The model may only cite sources in the EARTH//OS register and only official target codes;
               anything else is removed before you see it. It does not browse the web and gives no impact numbers.
             </p>
-            <Btn variant="primary" className="mt-5" onClick={runAi} disabled={ai.status === "loading" || problem.trim().length < 10}>
-              {ai.status === "loading" ? "Researching…" : ai.status === "ok" ? "Run research again" : "Run AI research"}
+            <Btn variant="primary" className="mt-5" data-guide-run-ai onClick={runAi} disabled={ai.status === "loading" || problem.trim().length < 10}>
+              {ai.status === "loading" ? "Researching…" : ai.status === "ok" ? "Run AI research again" : "Run AI research"}
             </Btn>
             {ai.status === "loading" && (
               <div className="mt-6 space-y-2" aria-live="polite" aria-label="Research in progress">
@@ -511,7 +601,7 @@ export function RippleWorkbench({ initialCategory }: { initialCategory?: string 
           <NumInput label={`Baseline · ${cat.baselineMetric.name}`} value={baseline} onValue={setBaseline} unit={cat.baselineMetric.unit} hint={`Method: ${cat.baselineMetric.method}. Leave empty if not yet measured.`} />
           <TextInput label="Passport title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${cat.interventions.find((i) => i.id === chosen)?.name} — ${place || countryName || "School"}`} className="md:col-span-2" maxLength={140} />
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-4">
+        <div className="mt-6 flex flex-wrap items-center gap-4" data-guide="ripple-passport">
           <Btn variant="primary" onClick={generate}>Generate and save passport</Btn>
           <span className="text-xs text-lichen">
             Includes {targets.length} official targets, {causes.length + extraCauses.length} root causes{ai.status === "ok" ? " and the AI brief (labelled)" : ""}.
